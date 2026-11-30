@@ -1,6 +1,6 @@
 # TP Multithreading — Architecture Boss / Minion
 
-Projet réalisé dans le cadre du module **KUPR9BC3** (UPSSITECH / LAAS-CNRS).
+Projet réalisé dans le cadre du module **Multithread**.
 Implémentation d'une architecture distribuée producteur/consommateur en Python (`multiprocessing.managers`) pour résoudre en parallèle des systèmes linéaires $Ax = B$, avec outillage complet (`uv`, `pre-commit`, `unittest`, CI GitHub Actions).
 
 ## Flux de communication
@@ -26,8 +26,6 @@ Le code est structuré en package Python (`src/tp_multithreading/`) avec **1 cla
 
 * **Lisibilité et modularité** : chaque rôle (serveur, connexion, producteur, travailleur, calcul) est isolé.
 * **Factorisation (`QueueClient`)** : `Boss` et `Minion` héritent de `QueueClient` pour partager la logique de connexion au serveur sans duplication.
-* **Sérialisation (`pickle`)** : les objets `Task` circulant entre processus distincts, les placer dans un package importable permet leur reconstruction de chaque côté.
-* **Tests isolés** : le dossier `tests/` sépare les tests unitaires du code source et permet leur détection automatique par `unittest`.
 
 ### Rôle de chaque fichier
 
@@ -66,11 +64,6 @@ uv run python -m tp_multithreading.boss
 ![Exécution Boss, Minion et QueueManager](docs/images/execution_terminaux.png)
 
 ## Tests et Intégration Continue (CI)
-
-```bash
-uv run python -m unittest        # Exécute les tests unitaires
-uv run pre-commit run -a         # Vérifie le linting et le formatage (ruff, etc.)
-```
 
 Le workflow `.github/workflows/ci.yml` exécute automatiquement ces deux vérifications à chaque `push` sur Python **3.10, 3.11, 3.12, 3.13, 3.14 et 3.15**.
 
