@@ -77,4 +77,6 @@ Pour permettre l'échange de tâches avec d'autres langages comme le C++ (au-del
 - **`from_json(text: str) -> "Task"` (`@staticmethod`)** : lit la chaîne JSON via `json.loads` et reconstruit une instance `Task` avec ses tableaux NumPy restaurés.
 - **`__eq__(self, other) -> bool`** : compare deux instances de `Task` sur leurs attributs et leurs matrices/vecteurs via `np.allclose`.
 - **Test unitaire (`tests/test_task.py`)** : crée `a = Task()`, sérialise avec `txt = a.to_json()`, reconstruit `b = Task.from_json(txt)` et vérifie que `a == b`.
+
+
 ![Tests unitaires TP3](docs/images/tests_tp3.png)
