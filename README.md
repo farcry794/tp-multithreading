@@ -147,20 +147,20 @@ uv run python -m tp_multithreading.boss
 
 | Solveur | Temps | Erreur relative |
 | :--- | :--- | :--- |
-| `partialPivLu()` | `0.0438 s` | `2.10e-13` |
-| `householderQr()` | `0.0679 s` | `1.53e-14` |
-| `colPivHouseholderQr()` | `0.1209 s` | `2.57e-14` |
+| `partialPivLu()` | `0.0355 s` | `2.10e-13` |
+| `householderQr()` | `0.0686 s` | `1.53e-14` |
+| `colPivHouseholderQr()` | `0.1219 s` | `2.57e-14` |
 
 #### Impact du multithreading Eigen (`partialPivLu`)
 
 | Threads | Temps |
 | :--- | :--- |
-| `1 thread` | `0.0351 s` |
-| `2 threads` | `0.0267 s` |
-| `4 threads` | `0.0240 s` |
-| `20 threads` | `0.0465 s` |
+| `1 thread` | `0.0349 s` |
+| `2 threads` | `0.0246 s` |
+| `4 threads` | `0.0238 s` |
+| `20 threads` | `0.0463 s` |
 
 - `partialPivLu()` offre le meilleur compromis vitesse/précision pour des matrices carrées inversibles (nettement plus rapide que les décompositions QR, avec une précision déjà de l'ordre de $10^{-13}$).
-- Le multithreading améliore les temps de 1 à 4 threads (`0.0351 s` → `0.0240 s`), puis se dégrade à 20 threads (`0.0465 s`) car sur une matrice `1000x1000` le coût de synchronisation OpenMP dépasse le gain de calcul.
+- Le multithreading améliore les temps de 1 à 4 threads (`0.0349 s` → `0.0238 s`), puis se dégrade à 20 threads (`0.0463 s`) car sur une matrice `1000x1000` le coût de synchronisation OpenMP dépasse le gain de calcul.
 
 ![Benchmark Eigen TP4](docs/images/tp4_benchmark_eigen.png)
