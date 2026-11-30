@@ -80,3 +80,204 @@ Pour permettre l'échange de tâches avec d'autres langages comme le C++ (au-del
 
 
 ![Tests unitaires TP3](docs/images/tests_tp3.png)
+
+## TP 4 — Interopérabilité C++, Proxy HTTP et Étude de Performances
+
+Pour permettre à un client C++ de consommer les tâches Python sans dépendre de `pickle`, un proxy HTTP léger fait le pont entre `QueueManager` et le minion C++ (`low_level`) via JSON.
+
+### Flux de communication complet
+
+```mermaid
+sequenceDiagram
+    participant Boss as Boss (Python)
+    participant QM as QueueManager (127.0.0.1:50000)
+    participant Proxy as Proxy HTTP (127.0.0.1:8000)
+    participant Minion as Minion C++ (low_level)
+
+    Boss->>QM: put(Task) dans task_queue
+    Minion->>Proxy: GET /
+    Proxy->>QM: get() depuis task_queue
+    Proxy-->>Minion: 200 OK (Task en JSON)
+    Note over Minion: Exécute task.work() avec Eigen (Ax = B)
+    Minion->>Proxy: POST / (Task résolue en JSON)
+    Proxy->>QM: put(Task) dans result_queue
+    Proxy-->>Minion: 200 OK
+    Boss->>QM: get() depuis result_queue
+```
+
+### Nouveaux fichiers ajoutés
+
+Le code C++ suit la même règle **1 classe = 1 fichier** que la partie Python :
+
+| Fichier | Rôle |
+| :--- | :--- |
+| `src/tp_multithreading/proxy.py` | Proxy HTTP (`ThreadingHTTPServer` sur `127.0.0.1:8000`) utilisant `QueueClient` : `GET /` renvoie une `Task` en JSON, `POST /` reconstruit la `Task` résolue et la place dans `result_queue`. |
+| `cpp/task.hpp` & `cpp/task.cpp` | Classe `Task` C++ : constructeur par `size`, constructeur depuis JSON (`nlohmann::json`), résolution $Ax = B$ avec `Eigen` (`partialPivLu()`), mesure du temps (`steady_clock`) et sérialisation `to_json()`. |
+| `cpp/minion.hpp` & `cpp/minion.cpp` | Classe `Minion` C++ qui boucle sur le proxy HTTP avec `cpr` (`Get` → `work()` → `Post`). |
+| `low_level.cpp` | Point d'entrée minimal qui instancie `Minion` et appelle `minion.run()`. |
+| `benchmark.cpp` | Exécutable séparé pour comparer les solveurs `Eigen` et l'impact du multithreading OpenMP. |
+| `CMakeLists.txt` | Configuration CMake (C++17, `FetchContent` pour `cpr`, `nlohmann/json` et `Eigen`, détection d'OpenMP). |
+
+### Compilation et exécution
+
+#### Compilation CMake (mode `Release`)
+
+```bash
+# Linux
+cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+```
+
+```powershell
+# Windows (MinGW / WinLibs)
+cmake -B build -S . -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+```
+
+#### Exécution de la chaîne complète (4 terminaux)
+
+```powershell
+# Terminal 1 — Serveur de files
+uv run python -m tp_multithreading.queue_manager
+
+# Terminal 2 — Proxy HTTP (127.0.0.1:8000)
+uv run python -m tp_multithreading.proxy
+
+# Terminal 3 — Minion C++ (./build/low_level sous Linux)
+.\build\low_level.exe
+
+# Terminal 4 — Boss
+uv run python -m tp_multithreading.boss
+```
+
+```powershell
+# Exécuter le benchmark Eigen (./build/benchmark 1000 sous Linux)
+.\build\benchmark.exe 1000
+```
+
+![Chaîne complète TP4](docs/images/tp4_chaine_complete.png)
+
+### Étude de performances Eigen (`1000x1000`, mode `Release`, OpenMP actif — 20 threads disponibles)
+
+#### Comparaison des solveurs (20 threads)
+
+| Solveur | Temps | Erreur relative |
+| :--- | :--- | :--- |
+| `partialPivLu()` | `0.0438 s` | `2.10e-13` |
+| `householderQr()` | `0.0679 s` | `1.53e-14` |
+| `colPivHouseholderQr()` | `0.1209 s` | `2.57e-14` |
+
+#### Impact du multithreading Eigen (`partialPivLu`)
+
+| Threads | Temps |
+| :--- | :--- |
+| `1 thread` | `0.0351 s` |
+| `2 threads` | `0.0267 s` |
+| `4 threads` | `0.0240 s` |
+| `20 threads` | `0.0465 s` |
+
+- `partialPivLu()` offre le meilleur compromis vitesse/précision pour des matrices carrées inversibles (nettement plus rapide que les décompositions QR, avec une précision déjà de l'ordre de $10^{-13}$).
+- Le multithreading améliore les temps de 1 à 4 threads (`0.0351 s` → `0.0240 s`), puis se dégrade à 20 threads (`0.0465 s`) car sur une matrice `1000x1000` le coût de synchronisation OpenMP dépasse le gain de calcul.
+
+![Benchmark Eigen TP4](docs/images/tp4_benchmark_eigen.png)
+
+## TP 4 — Interopérabilité C++, Proxy HTTP et Étude de Performances
+
+Pour permettre à un client C++ de consommer les tâches Python sans dépendre de `pickle`, un proxy HTTP léger fait le pont entre `QueueManager` et le minion C++ (`low_level`) via JSON.
+
+### Flux de communication complet
+
+```mermaid
+sequenceDiagram
+    participant Boss as Boss (Python)
+    participant QM as QueueManager (127.0.0.1:50000)
+    participant Proxy as Proxy HTTP (127.0.0.1:8000)
+    participant Minion as Minion C++ (low_level)
+
+    Boss->>QM: put(Task) dans task_queue
+    Minion->>Proxy: GET /
+    Proxy->>QM: get() depuis task_queue
+    Proxy-->>Minion: 200 OK (Task en JSON)
+    Note over Minion: Exécute task.work() avec Eigen (Ax = B)
+    Minion->>Proxy: POST / (Task résolue en JSON)
+    Proxy->>QM: put(Task) dans result_queue
+    Proxy-->>Minion: 200 OK
+    Boss->>QM: get() depuis result_queue
+```
+
+### Nouveaux fichiers ajoutés
+
+Le code C++ suit la même règle **1 classe = 1 fichier** que la partie Python :
+
+| Fichier | Rôle |
+| :--- | :--- |
+| `src/tp_multithreading/proxy.py` | Proxy HTTP (`ThreadingHTTPServer` sur `127.0.0.1:8000`) utilisant `QueueClient` : `GET /` renvoie une `Task` en JSON, `POST /` reconstruit la `Task` résolue et la place dans `result_queue`. |
+| `cpp/task.hpp` & `cpp/task.cpp` | Classe `Task` C++ : constructeur par `size`, constructeur depuis JSON (`nlohmann::json`), résolution $Ax = B$ avec `Eigen` (`partialPivLu()`), mesure du temps (`steady_clock`) et sérialisation `to_json()`. |
+| `cpp/minion.hpp` & `cpp/minion.cpp` | Classe `Minion` C++ qui boucle sur le proxy HTTP avec `cpr` (`Get` → `work()` → `Post`). |
+| `low_level.cpp` | Point d'entrée minimal qui instancie `Minion` et appelle `minion.run()`. |
+| `benchmark.cpp` | Exécutable séparé pour comparer les solveurs `Eigen` et l'impact du multithreading OpenMP. |
+| `CMakeLists.txt` | Configuration CMake (C++17, `FetchContent` pour `cpr`, `nlohmann/json` et `Eigen`, détection d'OpenMP). |
+
+### Compilation et exécution
+
+#### Compilation CMake (mode `Release`)
+
+```bash
+# Linux
+cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+```
+
+```powershell
+# Windows (MinGW / WinLibs)
+cmake -B build -S . -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+```
+
+#### Exécution de la chaîne complète (4 terminaux)
+
+```powershell
+# Terminal 1 — Serveur de files
+uv run python -m tp_multithreading.queue_manager
+
+# Terminal 2 — Proxy HTTP (127.0.0.1:8000)
+uv run python -m tp_multithreading.proxy
+
+# Terminal 3 — Minion C++ (./build/low_level sous Linux)
+.\build\low_level.exe
+
+# Terminal 4 — Boss
+uv run python -m tp_multithreading.boss
+```
+
+```powershell
+# Exécuter le benchmark Eigen (./build/benchmark 1000 sous Linux)
+.\build\benchmark.exe 1000
+```
+
+![Chaîne complète TP4](docs/images/tp4_chaine_complete.png)
+
+### Étude de performances Eigen (`1000x1000`, mode `Release`, OpenMP actif — 20 threads disponibles)
+
+#### Comparaison des solveurs (20 threads)
+
+| Solveur | Temps | Erreur relative |
+| :--- | :--- | :--- |
+| `partialPivLu()` | `0.0438 s` | `2.10e-13` |
+| `householderQr()` | `0.0679 s` | `1.53e-14` |
+| `colPivHouseholderQr()` | `0.1209 s` | `2.57e-14` |
+
+#### Impact du multithreading Eigen (`partialPivLu`)
+
+| Threads | Temps |
+| :--- | :--- |
+| `1 thread` | `0.0351 s` |
+| `2 threads` | `0.0267 s` |
+| `4 threads` | `0.0240 s` |
+| `20 threads` | `0.0465 s` |
+
+- `partialPivLu()` offre le meilleur compromis vitesse/précision pour des matrices carrées inversibles (nettement plus rapide que les décompositions QR, avec une précision déjà de l'ordre de $10^{-13}$).
+- Le multithreading améliore les temps de 1 à 4 threads (`0.0351 s` → `0.0240 s`), puis se dégrade à 20 threads (`0.0465 s`) car sur une matrice `1000x1000` le coût de synchronisation OpenMP dépasse le gain de calcul.
+
+![Benchmark Eigen TP4](docs/images/tp4_benchmark_eigen.png)
+
