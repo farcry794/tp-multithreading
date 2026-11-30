@@ -118,22 +118,6 @@ Le code C++ suit la même règle **1 classe = 1 fichier** que la partie Python :
 | `benchmark.cpp` | Exécutable séparé pour comparer les solveurs `Eigen` et l'impact du multithreading OpenMP. |
 | `CMakeLists.txt` | Configuration CMake (C++17, `FetchContent` pour `cpr`, `nlohmann/json` et `Eigen`, détection d'OpenMP). |
 
-### Compilation et exécution
-
-#### Compilation CMake (mode `Release`)
-
-```bash
-# Linux
-cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-```
-
-```powershell
-# Windows (MinGW / WinLibs)
-cmake -B build -S . -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-```
-
 #### Exécution de la chaîne complète (4 terminaux)
 
 ```powershell
