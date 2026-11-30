@@ -68,3 +68,12 @@ uv run python -m tp_multithreading.boss
 Le workflow `.github/workflows/ci.yml` exécute automatiquement ces deux vérifications à chaque `push` sur Python **3.10, 3.11, 3.12, 3.13, 3.14 et 3.15**.
 
 ![CI GitHub Actions](docs/images/ci_github_actions.png)
+
+## TP 3 — Interopérabilité C++ / Python via JSON
+
+Pour permettre l'échange de tâches avec d'autres langages comme le C++ (au-delà de `pickle` propre à Python), la classe `Task` a été complétée avec la sérialisation/désérialisation JSON et la comparaison d'égalité:
+
+- **`to_json(self) -> str`** : sérialise les attributs de `Task` en chaîne JSON en convertissant les données NumPy (`a`, `b`, `x`, `size`, `time`) en types/listes Python natifs (`tolist()`, `int()`, `float()`).
+- **`from_json(text: str) -> "Task"` (`@staticmethod`)** : lit la chaîne JSON via `json.loads` et reconstruit une instance `Task` avec ses tableaux NumPy restaurés.
+- **`__eq__(self, other) -> bool`** : compare deux instances de `Task` sur leurs attributs et leurs matrices/vecteurs via `np.allclose`.
+- **Test unitaire (`tests/test_task.py`)** : crée `a = Task()`, sérialise avec `txt = a.to_json()`, reconstruit `b = Task.from_json(txt)` et vérifie que `a == b`.
