@@ -164,4 +164,3 @@ uv run python -m tp_multithreading.boss
 - Le multithreading améliore les temps de 1 à 4 threads (`0.0351 s` → `0.0240 s`), puis se dégrade à 20 threads (`0.0465 s`) car sur une matrice `1000x1000` le coût de synchronisation OpenMP dépasse le gain de calcul.
 
 ![Benchmark Eigen TP4](docs/images/tp4_benchmark_eigen.png)
-
