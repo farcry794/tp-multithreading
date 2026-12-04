@@ -36,7 +36,9 @@ class Task:
     @staticmethod
     def from_json(text: str) -> "Task":
         data = json.loads(text)
-        task = Task(identifier=data["identifier"], size=data["size"])
+        task = Task.__new__(Task)
+        task.identifier = data["identifier"]
+        task.size = data["size"]
         task.a = np.array(data["a"])
         task.b = np.array(data["b"])
         task.x = np.array(data["x"])
@@ -49,7 +51,7 @@ class Task:
         return (
             self.identifier == other.identifier
             and self.size == other.size
-            and self.time == other.time
+            and bool(np.isclose(self.time, other.time))
             and np.allclose(self.a, other.a)
             and np.allclose(self.b, other.b)
             and np.allclose(self.x, other.x)

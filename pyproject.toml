@@ -1,7 +1,7 @@
 [project]
 name = "tp-multithreading"
 version = "0.1.0"
-description = "Add your description here"
+description = "TP Multithreading  : architecture Boss/Minion Python et C++"
 readme = "README.md"
 authors = [
     { name = "farcry794", email = "clouetlouis@gmail.com" }

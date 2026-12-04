@@ -35,15 +35,15 @@ Le code est structuré en package Python (`src/tp_multithreading/`) avec **1 cla
 | `src/tp_multithreading/queue_manager.py` | `QueueManager` | Hérite de `BaseManager`. Héberge les deux files thread-safe (`task_queue`, `result_queue`) et lance le serveur (`serve_forever()`). |
 | `src/tp_multithreading/queue_client.py` | `QueueClient` | Se connecte au `QueueManager` et récupère les proxies vers `task_queue` et `result_queue`. |
 | `src/tp_multithreading/minion.py` | `Minion` | Hérite de `QueueClient`. Lit `task_queue` en boucle, exécute `task.work()`, puis renvoie le résultat dans `result_queue`. |
-| `src/tp_multithreading/boss.py` | `Boss` | Hérite de `QueueClient`. Crée et envoie 10 `Task` dans `task_queue`, puis récupère et affiche les 5 résultats depuis `result_queue`. |
-| `tests/test_task.py` | `TestTask` | Vérifie avec `numpy.testing.assert_allclose` que $A \cdot x \approx B$ après `task.work()`. |
+| `src/tp_multithreading/boss.py` | `Boss` | Hérite de `QueueClient`. Crée et envoie 10 `Task` dans `task_queue`, puis récupère, vérifie ($Ax \approx B$) et affiche les 10 résultats depuis `result_queue`. |
+| `src/tp_multithreading/test_task.py` | `TestTask` | Vérifie avec `numpy.testing.assert_allclose` que $A \cdot x \approx B$ après `task.work()` ainsi que la sérialisation JSON. |
 
 ## Installation et exécution
 
 ### 1. Installer l'environnement
 
 ```bash
-git clone [https://github.com/farcry794/tp-multithreading.git](https://github.com/farcry794/tp-multithreading.git)
+git clone https://github.com/farcry794/tp-multithreading.git
 cd tp-multithreading
 uv sync
 ```
@@ -76,7 +76,7 @@ Pour permettre l'échange de tâches avec d'autres langages comme le C++ (au-del
 - **`to_json(self) -> str`** : sérialise les attributs de `Task` en chaîne JSON en convertissant les données NumPy (`a`, `b`, `x`, `size`, `time`) en types/listes Python natifs (`tolist()`, `int()`, `float()`).
 - **`from_json(text: str) -> "Task"` (`@staticmethod`)** : lit la chaîne JSON via `json.loads` et reconstruit une instance `Task` avec ses tableaux NumPy restaurés.
 - **`__eq__(self, other) -> bool`** : compare deux instances de `Task` sur leurs attributs et leurs matrices/vecteurs via `np.allclose`.
-- **Test unitaire (`tests/test_task.py`)** : crée `a = Task()`, sérialise avec `txt = a.to_json()`, reconstruit `b = Task.from_json(txt)` et vérifie que `a == b`.
+- **Test unitaire (`src/tp_multithreading/test_task.py`)** : crée `a = Task()`, sérialise avec `txt = a.to_json()`, reconstruit `b = Task.from_json(txt)` et vérifie que `a == b`.
 
 
 ![Tests unitaires TP3](docs/images/tests_tp3.png)
@@ -117,6 +117,16 @@ Le code C++ suit la même règle **1 classe = 1 fichier** que la partie Python :
 | `low_level.cpp` | Point d'entrée minimal qui instancie `Minion` et appelle `minion.run()`. |
 | `benchmark.cpp` | Exécutable séparé pour comparer les solveurs `Eigen` et l'impact du multithreading OpenMP. |
 | `CMakeLists.txt` | Configuration CMake (C++17, `FetchContent` pour `cpr`, `nlohmann/json` et `Eigen`, détection d'OpenMP). |
+
+#### Compilation C++ (CMake)
+
+```bash
+# Configurer (mode Release recommandé pour les performances Eigen)
+cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+
+# Compiler low_level et benchmark
+cmake --build build
+```
 
 #### Exécution de la chaîne complète (4 terminaux)
 

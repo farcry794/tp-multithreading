@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Sujets de TP (PDF locaux)
+Sujets/
